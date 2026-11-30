@@ -8,7 +8,7 @@ echo "roc $(roc version)"
 
 echo ""
 echo "Checking format..."
-roc fmt --check main.roc Bitbucket.roc examples
+roc fmt --check main.roc BitbucketConfig.roc BitbucketClient.roc BitbucketRequest.roc examples
 
 echo ""
 echo "Checking package..."
