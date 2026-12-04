@@ -42,6 +42,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: nightly-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -53,15 +56,20 @@ jobs:
 
       - run: ./scripts/bundle.sh --output-dir dist
 
-      - id: tag
-        run: echo "name=nightly-$(date +%s)" >> "$GITHUB_OUTPUT"
-
-      - name: Publish nightly release
+      - name: Publish rolling nightly release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.tag.outputs.name }}" dist/*.tar.zst \
-            --title "Nightly ${{ steps.tag.outputs.name }}" \
+          tag=nightly
+
+          # Remove the previous nightly release and tag, if any, so the
+          # rolling tag always points at the latest merge to main.
+          gh release delete "$tag" --yes --cleanup-tag || true
+
+          git tag -f "$tag" "${{ github.sha }}"
+          git push origin "$tag" --force
+
+          gh release create "$tag" dist/*.tar.zst \
+            --title "Nightly ($(date -u +%Y-%m-%dT%H:%M:%SZ))" \
             --notes "Automated nightly build from ${{ github.sha }}." \
-            --prerelease \
-            --target "${{ github.sha }}"
+            --prerelease
