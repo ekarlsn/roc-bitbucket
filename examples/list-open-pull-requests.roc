@@ -49,9 +49,9 @@ fetch_repository! = |bb| {
 ## pagination by building a fresh request for each page's `next` URL.
 fetch_pull_request_pages! : Bitbucket, [FirstPage, NextPage(Str)] => Try(List(Bitbucket.PullRequest), _)
 fetch_pull_request_pages! = |bb, cursor| {
-	request = bb |> Bitbucket.Endpoint.ListPullRequests.encode_request(cursor)
+	request = bb |> Bitbucket.Endpoint.ListPullRequests.encode_request(cursor, { states: [Open] })
 	response = send!(request)?
-	page = response.body() |> Bitbucket.decode_pull_request_page ? JsonFailed
+	page = response.body() |> Bitbucket.Endpoint.ListPullRequests.decode_response ? JsonFailed
 
 	match page.next {
 		Err(Missing) => Ok(page.values)
