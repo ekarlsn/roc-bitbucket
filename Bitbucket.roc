@@ -1,54 +1,14 @@
 ## API for Bitbucket Cloud's REST API.
-##
 
 import http.Request
+import JsonDecode
+import Types
 
 Bitbucket := {
 	bitbucket_api : Str,
 	workspace : Str,
 	repo_slug : Str,
 }.{
-	Account : {
-		uuid : Str,
-		display_name : Str,
-	}
-
-	Participant : {
-		user : Account,
-		role : Str,
-		approved : Bool,
-		state : Str,
-		participated_on : Str,
-	}
-
-	PullRequest : {
-		id : U64,
-		title : Str,
-		summary : {
-			raw : Str,
-			markup : Str,
-			html : Str,
-		},
-		state : Str,
-		author : Account,
-		links : { html : { href : Str } },
-		comment_count : U64,
-		created_on : Str,
-		updated_on : Str,
-		reviewers : Try(List(Account), [Missing]),
-		participants : Try(List(Participant), [Missing]),
-		draft : Bool,
-		queued : Bool,
-	}
-
-	## One page of results.
-	## `previous` holds the URL of the previous page, when there is one.
-	## `next` holds the URL of the following page, when there is one.
-	Paginated(item) : {
-		values : List(item),
-		next : Try(Str, [Missing]),
-		previous : Try(Str, [Missing]),
-	}
 
 	## Basic information about a repository, from the "get repository" endpoint.
 	Repository : {
@@ -120,14 +80,9 @@ Bitbucket := {
 			}
 
 			## Decode a page of pull requests from a JSON response body.
-			decode_response : List(U8) -> Try(Paginated(Bitbucket.PullRequest), DecodeErr(_))
+			decode_response : List(U8) -> Try(Types.Paginated(Types.PullRequest), _)
 			decode_response = |bytes| {
-				body = Str.from_utf8(bytes) ? |_| BadBody
-
-				page : Paginated(Bitbucket.PullRequest)
-				page = Json.parse(body) ? JsonErr
-
-				Ok(page)
+				JsonDecode.decode_pull_request_page(bytes)
 			}
 		}
 	}

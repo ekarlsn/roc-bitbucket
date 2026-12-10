@@ -14,6 +14,7 @@ import pf.Url
 import http.Request
 import http.Response
 import bitbucket.Bitbucket
+import bitbucket.Types
 
 bitbucket : Bitbucket
 bitbucket = {
@@ -24,8 +25,8 @@ bitbucket = {
 
 main! : List(_) => Try({}, _)
 main! = |_args| {
-	repo = bitbucket |> fetch_repository!()?
-	Stdout.line!("Repository: ${repo.full_name} (private: ${Str.inspect(repo.is_private)})")?
+	# repo = bitbucket |> fetch_repository!()?
+	# Stdout.line!("Repository: ${repo.full_name} (private: ${Str.inspect(repo.is_private)})")?
 
 	prs = bitbucket |> fetch_pull_request_pages!(FirstPage)?
 	Stdout.line!("Open pull requests (${U64.to_str(prs.len())}):")?
@@ -47,10 +48,12 @@ fetch_repository! = |bb| {
 
 ## Send an request for a page of pull requests, following
 ## pagination by building a fresh request for each page's `next` URL.
-fetch_pull_request_pages! : Bitbucket, [FirstPage, NextPage(Str)] => Try(List(Bitbucket.PullRequest), _)
+fetch_pull_request_pages! : Bitbucket, [FirstPage, NextPage(Str)] => Try(List(Types.PullRequest), _)
 fetch_pull_request_pages! = |bb, cursor| {
 	request = bb |> Bitbucket.Endpoint.ListPullRequests.encode_request(cursor, { states: [Open] })
 	response = send!(request)?
+	body_str = response.body() |> Str.from_utf8_lossy
+	_ = Stdout.line!(body_str)
 	page = response.body() |> Bitbucket.Endpoint.ListPullRequests.decode_response ? JsonFailed
 
 	match page.next {
@@ -73,7 +76,7 @@ send! = |request| {
 	}
 }
 
-print_pull_requests! : List(Bitbucket.PullRequest) => Try({}, _)
+print_pull_requests! : List(Types.PullRequest) => Try({}, _)
 print_pull_requests! = |prs|
 	match prs {
 		[] => Ok({})
